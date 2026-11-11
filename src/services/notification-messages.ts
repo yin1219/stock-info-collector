@@ -10,7 +10,8 @@ export type NotificationRoute =
   | { type: 'event-list'; eventIds: string[] }
   | { type: 'source-status' }
   | { type: 'disclosure-list' }
-  | { type: 'test-notification' };
+  | { type: 'test-notification' }
+  | { type: 'market-records' };
 
 export interface NotificationMessage {
   title: string;

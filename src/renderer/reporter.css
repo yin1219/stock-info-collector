@@ -2327,3 +2327,10 @@ tr.highlight {
     font-size: 16px;
   }
 }
+
+.email-settings > .button-row, .email-settings > .two-fields, .email-settings > .check-field { margin: 18px 0; }
+.email-address, .email-deliveries { overflow-wrap: anywhere; }
+.email-deliveries { margin-top: 28px; }
+.email-deliveries article { display: grid; gap: 8px; padding: 16px 0; border-top: 1px solid var(--border, #dce5e2); }
+.email-deliveries small { color: var(--muted, #677871); }
+.email-deliveries button { justify-self: start; }

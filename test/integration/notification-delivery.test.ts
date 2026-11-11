@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { openDatabase } from '../../src/repositories/migrations';
 import { createRepositories } from '../../src/repositories';
 import { deliverOutboxNotification } from '../../src/services/notification-delivery';
+import { createEmailStore } from '../../src/repositories/email';
+import { createAfterHoursEmail } from '../../src/services/after-hours-email';
+import { createEmailNotificationChannel } from '../../src/services/email-notification-channel';
 import { createTestPaths, type TestPaths } from '../support';
 
 let paths: TestPaths | undefined;
@@ -83,4 +86,26 @@ describe('notification-delivery / outbox / keeps event and failed delivery recor
         .toEqual({ errorMessage: 'Bearer [REDACTED]' });
     } finally { database.close(); }
   });
+});
+
+it('routes production notifications independently of Windows failures and keeps original timestamps on recovery', async () => {
+  paths = await createTestPaths(); const db = openDatabase(paths.database);
+  try {
+    const repositories = createRepositories(db), store = createEmailStore(db);
+    let sends = 0;
+    const email = createAfterHoursEmail({ store, isolated: false, now: () => new Date('2026-11-10T10:00:00Z'),
+      session: { status: async () => ({ status: 'connected', email: 'self@example.test' }), connect: async () => {}, disconnect: async () => {} },
+      send: async () => { sends += 1; } });
+    email.saveSettings({ enabled: true, start: '18:00', end: '09:00' });
+    const work: Promise<unknown>[] = [];
+    const channel = createEmailNotificationChannel({ windows: { send: async () => { throw new Error('OS failed'); } },
+      capture: (key, payload, createdAt) => { const run = email.capture(key, payload, createdAt); work.push(run); return run; }, onFailure: () => {} });
+    const job = repositories.jobRuns.start({ kind: 'material', idempotencyKey: 'emailroute', startedAt: '2026-11-10T10:00:00Z' });
+    const input = { jobRunId: job.id, dedupeKey: 'new-soft-delete-version', channel: 'windows-toast', payload: { title: '公告', body: '來源降級', route: { type: 'source-status' as const } } };
+    expect((await deliverOutboxNotification({ repositories, channel, now: () => '2026-11-10T10:00:00Z' }, input)).status).toBe('failed');
+    await Promise.all(work); expect(sends).toBe(1);
+    await deliverOutboxNotification({ repositories, channel, now: () => '2026-11-11T01:00:00Z' }, input);
+    await Promise.all(work); expect(sends).toBe(1);
+    expect(store.recent()[0].createdAt).toBe('2026-11-10T10:00:00Z');
+  } finally { db.close(); }
 });

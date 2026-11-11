@@ -13,6 +13,7 @@ export interface GoogleOAuthDependencies {
   client: GoogleOAuthClientPort;
   openExternal(url: string): Promise<void>;
   timeoutMs?: number;
+  scopes?: string[];
 }
 
 export async function authorizeGoogleCalendar(dependencies: GoogleOAuthDependencies): Promise<Record<string, unknown>> {
@@ -90,7 +91,7 @@ export async function authorizeGoogleCalendar(dependencies: GoogleOAuthDependenc
       const authorizationUrl = client.generateAuthUrl({
         access_type: 'offline',
         prompt: 'consent',
-        scope: [CALENDAR_SCOPE],
+        scope: dependencies.scopes ?? [CALENDAR_SCOPE],
         state,
         redirect_uri: redirectUri,
       });

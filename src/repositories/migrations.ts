@@ -188,6 +188,34 @@ const initialMigrations: readonly Migration[] = [
       CREATE TABLE market_foreign_comparisons(date TEXT PRIMARY KEY NOT NULL, cmoney_net INTEGER NOT NULL, twse_net INTEGER NOT NULL, dealer_net INTEGER NOT NULL);
     `);
   } },
+  { version: 7, name: 'independent after-hours email delivery', up(database) {
+    database.exec(`
+      CREATE TABLE email_outbox (
+        key TEXT PRIMARY KEY NOT NULL,
+        created_at TEXT NOT NULL,
+        eligible INTEGER NOT NULL CHECK (eligible IN (0, 1)),
+        settings_version TEXT NOT NULL,
+        recipient TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('skipped','pending','sending','sent','failed','unknown','account-review')),
+        attempts INTEGER NOT NULL DEFAULT 0,
+        updated_at TEXT NOT NULL,
+        error_message TEXT
+      );
+      CREATE TABLE email_attempts (
+        id INTEGER PRIMARY KEY,
+        key TEXT NOT NULL REFERENCES email_outbox(key),
+        attempt INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        attempted_at TEXT NOT NULL,
+        error_message TEXT,
+        UNIQUE(key, attempt)
+      );
+      CREATE INDEX idx_email_pending ON email_outbox(status, updated_at);
+      INSERT INTO email_outbox (key, created_at, eligible, settings_version, recipient, payload_json, status, updated_at)
+        SELECT 'windows:' || id, created_at, 0, 'before-v7', '', payload_json, 'skipped', created_at FROM notification_outbox;
+    `);
+  } },
 ];
 
 export function openDatabase(filename: string, options: OpenDatabaseOptions = {}): SQLiteDatabase {

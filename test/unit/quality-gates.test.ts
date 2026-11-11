@@ -55,3 +55,9 @@ describe('quality gates / behavior coverage', () => {
     })).toEqual({ passed: true, failures: [] });
   });
 });
+
+it('treats a fully executed branchless adapter as having no uncovered branches, while missing coverage still fails', () => {
+  const base = { criticalRules: {}, domainsAndServices: { 'src/services/adapter.ts': { lines: { total: 4, covered: 4 }, branches: { total: 0, covered: 0 } } } };
+  expect(evaluateCoverage(base).passed).toBe(true);
+  expect(evaluateCoverage({ criticalRules: {}, domainsAndServices: { missing: { lines: undefined, branches: undefined } } }).passed).toBe(false);
+});

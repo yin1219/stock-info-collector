@@ -97,3 +97,15 @@ describe('conference-calendar-sync / Google OAuth loopback', () => {
     expect(client.setCredentials).not.toHaveBeenCalled();
   });
 });
+
+it('allows Gmail-specific scopes while preserving callback protections', async () => {
+  const client = createClient();
+  await authorizeGoogleCalendar({ client, scopes: ['https://www.googleapis.com/auth/gmail.send', 'openid', 'email'],
+    timeoutMs: 2000, openExternal: async url => {
+      const auth = new URL(url);
+      const callback = new URL('/oauth2callback', auth.searchParams.get('redirect_uri')!);
+      callback.searchParams.set('state', auth.searchParams.get('state')!);
+      callback.searchParams.set('code', 'test'); await fetch(callback);
+    } });
+  expect(client.generateAuthUrl).toHaveBeenCalledWith(expect.objectContaining({ scope: ['https://www.googleapis.com/auth/gmail.send', 'openid', 'email'] }));
+});

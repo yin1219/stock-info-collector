@@ -6,6 +6,7 @@ import {
   type FormEvent,
 } from "react";
 import { GuideProvider, GuideWelcome, GuideLauncher } from "./Guide";
+import { EmailSettingsPanel } from "./EmailSettings";
 import { MarketRecords } from "./MarketRecords";
 import { MaterialSourceReport } from "./SourceReport";
 import { Icon, PageHeader, TextAction, Switch, Tabs, Modal } from "./ui";
@@ -2210,6 +2211,7 @@ export function App() {
               </>
             ) : settingsTab === "通知" ? (
               <div className="settings-groups">
+                <EmailSettingsPanel api={window.reporterApi} />
                 <section className="settings-group">
                   <header>
                     <h2>通知偏好</h2>

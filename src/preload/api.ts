@@ -1,3 +1,12 @@
+import type { EmailSettings } from '../domain/after-hours-email';
+export type { EmailSettings } from '../domain/after-hours-email';
+export interface EmailNotificationState {
+  settings: EmailSettings & { version: string };
+  account: { status: 'not-configured' | 'disconnected' | 'connected' | 'reauthorization-required'; email?: string; connecting?: boolean };
+  deliveries: Array<{ key: string; createdAt: string; recipient: string; title: string; status: string; attempts: number; updatedAt: string; errorMessage: string | null }>;
+  isolated: boolean;
+}
+
 export interface IpcInvoker {
   invoke(channel: string, payload?: unknown): Promise<unknown>;
   on?(channel: string, listener: (event: unknown, payload: unknown) => void): unknown;
@@ -41,6 +50,12 @@ function isReporterRoute(value: unknown): value is ReporterRoute {
 }
 
 export interface ReporterApi {
+  getEmailNotifications(): Promise<EmailNotificationState>;
+  saveEmailSettings(settings: EmailSettings): Promise<EmailSettings>;
+  connectGmail(): Promise<EmailNotificationState>;
+  disconnectGmail(): Promise<EmailNotificationState>;
+  sendGmailTest(): Promise<EmailNotificationState>;
+  retryGmail(key: string): Promise<EmailNotificationState>;
   getMarketRecords(): Promise<unknown>;
   refreshMarketRecords(): Promise<unknown>;
   importMarketRecords(kind: 'foreign' | 'trust' | 'dealer' | 'index' | 'csv'): Promise<unknown>;
@@ -85,6 +100,12 @@ export interface ReporterApi {
 
 export function createReporterApi(ipc: IpcInvoker): ReporterApi {
   const api: ReporterApi = {
+    getEmailNotifications: () => ipc.invoke('email:get') as Promise<EmailNotificationState>,
+    saveEmailSettings: settings => ipc.invoke('email:save-settings', settings) as Promise<EmailSettings>,
+    connectGmail: () => ipc.invoke('email:connect') as Promise<EmailNotificationState>,
+    disconnectGmail: () => ipc.invoke('email:disconnect') as Promise<EmailNotificationState>,
+    sendGmailTest: () => ipc.invoke('email:send-test') as Promise<EmailNotificationState>,
+    retryGmail: key => ipc.invoke('email:retry', key) as Promise<EmailNotificationState>,
     getMarketRecords: () => ipc.invoke('market-records:get'),
     refreshMarketRecords: () => ipc.invoke('market-records:refresh'),
     importMarketRecords: (kind) => ipc.invoke('market-records:import', kind),

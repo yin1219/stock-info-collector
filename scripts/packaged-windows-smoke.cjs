@@ -27,6 +27,7 @@ async function main() {
   delete isolatedEnv.REPORTER_TEST_LIVE_SOURCES;
   delete isolatedEnv.REPORTER_TEST_HTTP_PROXY;
   delete isolatedEnv.REPORTER_TEST_LIVE_OAUTH;
+  delete isolatedEnv.REPORTER_TEST_LIVE_GMAIL;
   const app = await electron.launch({
     executablePath: executable,
     args: [],
@@ -45,6 +46,12 @@ async function main() {
     await window.getByRole('tab',{name:'資料管理',exact:true}).click();
     await window.getByRole('button',{name:'匯出本機資料'}).waitFor({state:'visible'});
     await window.getByRole('tab',{name:'通知',exact:true}).click();
+    await window.getByRole('heading', { name: '下班時段 Gmail', exact: true }).waitFor({ state: 'visible' });
+    const gmail = await window.evaluate(() => window.reporterApi.getEmailNotifications());
+    assert.equal(gmail.isolated, true);
+    assert.equal(gmail.settings.enabled, false);
+    assert.equal(gmail.deliveries.length, 0);
+    assert.equal(await window.getByRole('button', { name: '連線 Gmail', exact: true }).isDisabled(), true);
     await window.getByRole('button', { name: '發送測試通知', exact: true }).click();
     await window.getByText('隔離測試模式不顯示 Windows 通知。').waitFor({ state: 'visible' });
 
@@ -82,6 +89,7 @@ async function main() {
       delete headlessEnv.REPORTER_TEST_LIVE_SOURCES;
       delete headlessEnv.REPORTER_TEST_HTTP_PROXY;
       delete headlessEnv.REPORTER_TEST_LIVE_OAUTH;
+      delete headlessEnv.REPORTER_TEST_LIVE_GMAIL;
       const exitCode = await new Promise((resolve, reject) => {
         const child = spawn(executable, ['--conference-scheduled'], { env: headlessEnv, windowsHide: true, stdio: 'ignore' });
         const timeout = setTimeout(() => { child.kill(); reject(new Error('Packaged conference daily entry did not exit')); }, 20_000);

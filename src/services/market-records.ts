@@ -19,7 +19,7 @@ export function createMarketRecordsService(deps: {
   now: () => Date;
   fetchIndex: () => Promise<unknown>;
   fetchTradingDay?: (date: string) => Promise<boolean | undefined>;
-  notify: (title: string, body: string) => void | boolean;
+  notify: (title: string, body: string, key: string) => void | boolean;
   automaticUpdatesEnabled?: boolean;
 }) {
   const store = createMarketRecordsStore(deps.db);
@@ -209,7 +209,7 @@ export function createMarketRecordsService(deps: {
   }
   function notice(key: string, title: string, body: string) {
     if (store.hasNotice(key)) return;
-    const result = deps.notify(title, body);
+    const result = deps.notify(title, body, key);
     if (result !== false) store.claimNotice(key);
   }
   function notifications() {

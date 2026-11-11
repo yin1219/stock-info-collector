@@ -58,7 +58,7 @@ try {
   if ($entries -cnotcontains 'lib/net45/StockReporterAssistant.exe') {
     throw 'Installer does not contain the expected ASCII executable name.'
   }
-  if ($entries -match '(?i)(^|/)(token[^/]*\.json|credentials\.json|oauth-token\.enc)$') {
+  if ($entries -match '(?i)(^|/)(token[^/]*\.json|credentials\.json|(?:oauth|gmail)-token\.enc)$') {
     throw 'Installer contains a user credential or token file.'
   }
   if ($env:REPORTER_EXPECT_OAUTH_CLIENT -eq '1' -and $entries -cnotcontains 'lib/net45/resources/google-oauth-client.json') {

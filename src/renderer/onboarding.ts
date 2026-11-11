@@ -215,7 +215,7 @@ export const pageGuides: Record<
         target: '[role="tablist"][aria-label="設定分類"]',
         title: "測試通知與保存資料",
         description:
-          "通知分頁可立即測試或排定一分鐘後通知，方便驗證關窗留匣。資料管理可匯出本機資料，授權與 token 會排除。",
+          "通知分頁可測試 Windows 通知，亦可連線 Gmail、設定跨午夜下班時段並寄給本人。筆電需保持開機運作，手機提示需另確認。資料管理可匯出本機資料，授權與 token 會排除。",
       },
     ],
   },

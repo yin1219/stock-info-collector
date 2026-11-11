@@ -1,4 +1,15 @@
-param([switch]$EnableGoogleOAuth, [switch]$ValidateOnly)
+param([switch]$EnableGoogleOAuth, [switch]$EnableGmail, [switch]$ValidateOnly, [string]$PreviewDataDirectory)
+
+$resolvedPreviewData = $null
+if ($PreviewDataDirectory) {
+  $resolvedPreviewData = [System.IO.Path]::GetFullPath($PreviewDataDirectory).TrimEnd('\')
+  $temporaryRoot = [System.IO.Path]::GetFullPath($env:TEMP).TrimEnd('\')
+  if ((Split-Path -Parent $resolvedPreviewData) -ine $temporaryRoot -or
+      (Split-Path -Leaf $resolvedPreviewData) -notmatch '^stock-reporter-dev-preview-[a-f0-9]{32}$' -or
+      -not (Test-Path -LiteralPath $resolvedPreviewData -PathType Container)) {
+    throw 'Only an existing isolated temporary preview profile can be reused.'
+  }
+}
 
 if ($ValidateOnly) {
   Write-Output 'DEV_PREVIEW_LAUNCHER_OK'
@@ -18,8 +29,11 @@ if (-not $npmPath) {
 }
 if (-not $npmPath) { throw 'npm.cmd was not found. Install the Node.js version documented in README.md.' }
 
-$previewData = Join-Path $env:TEMP ('stock-reporter-dev-preview-' + [guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Path $previewData | Out-Null
+if ($resolvedPreviewData) { $previewData = $resolvedPreviewData }
+else {
+  $previewData = Join-Path $env:TEMP ('stock-reporter-dev-preview-' + [guid]::NewGuid().ToString('N'))
+  New-Item -ItemType Directory -Path $previewData | Out-Null
+}
 $env:Path = (Split-Path -Parent $npmPath) + ';' + $env:Path
 $env:REPORTER_USER_DATA_DIR = $previewData
 $env:REPORTER_TEST_TRAY = '1'
@@ -27,6 +41,10 @@ Remove-Item Env:REPORTER_TEST_LIVE_SOURCES -ErrorAction SilentlyContinue
 Remove-Item Env:REPORTER_TEST_HTTP_PROXY -ErrorAction SilentlyContinue
 if ($EnableGoogleOAuth) { $env:REPORTER_TEST_LIVE_OAUTH = '1' }
 else { Remove-Item Env:REPORTER_TEST_LIVE_OAUTH -ErrorAction SilentlyContinue }
+if ($EnableGmail) {
+  $env:REPORTER_TEST_LIVE_OAUTH = '1'
+  $env:REPORTER_TEST_LIVE_GMAIL = '1'
+} else { Remove-Item Env:REPORTER_TEST_LIVE_GMAIL -ErrorAction SilentlyContinue }
 
 Write-Host 'Starting Stock Reporter Assistant v2 isolated preview. Use the tray menu to quit.'
 Write-Host "Isolated data and logs: $previewData"

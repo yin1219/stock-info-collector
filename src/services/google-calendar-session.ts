@@ -5,7 +5,7 @@ export interface GoogleOAuthSessionPort extends GoogleOAuthClientPort {
   nativeClient?: unknown;
 }
 
-interface GoogleCredentials {
+export interface GoogleCredentials {
   client_id: string;
   client_secret: string;
   redirect_uris: string[];
@@ -31,7 +31,7 @@ export interface GoogleCalendarSessionDependencies {
   defaultClientConfiguration?: unknown;
 }
 
-function readClientConfiguration(value: unknown): GoogleCredentials {
+export function readClientConfiguration(value: unknown): GoogleCredentials {
   if (!value || typeof value !== 'object') throw new Error('Google OAuth 設定檔格式無效');
   const document = value as Record<string, unknown>;
   const candidate = document.installed as Record<string, unknown> | undefined;

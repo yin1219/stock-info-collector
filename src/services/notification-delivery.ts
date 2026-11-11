@@ -23,7 +23,7 @@ export interface NotificationDeliveryRepositories {
       channel: string;
       payloadJson: string;
       createdAt: string;
-    }): { id: string; status: 'pending' | 'sent' | 'failed' };
+    }): { id: string; status: 'pending' | 'sent' | 'failed'; createdAt?: string };
     setStatus(id: string, status: 'pending' | 'sent' | 'failed', sentAt?: string | null): void;
   };
   notificationDeliveries: {
@@ -40,6 +40,7 @@ export interface NotificationDeliveryRepositories {
 
 export interface NotificationChannel {
   send(message: NotificationMessage): Promise<void>;
+  created?(key: string, message: NotificationMessage, createdAt: string): void | Promise<void>;
 }
 
 export async function deliverOutboxNotification(dependencies: {
@@ -55,6 +56,8 @@ export async function deliverOutboxNotification(dependencies: {
     payloadJson: JSON.stringify(input.payload),
     createdAt: now(),
   }));
+
+  await dependencies.channel.created?.(`windows:${outbox.id}`, input.payload, outbox.createdAt ?? now());
 
   if (outbox.status === 'sent') return { status: 'sent', attempt: 0 };
 

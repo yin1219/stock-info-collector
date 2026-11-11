@@ -159,3 +159,14 @@ v2 會核對兩個已知 v1 工作名稱（`stock-info-collector-daily-work`、`
 **外資來源核對：**首次混合匯入CMoney與TWSE會顯示警示。請在TWSE日報選取至少三個CMoney已涵蓋的日期，逐份下載CSV後匯入；必須保留「外資自營商」列。系統以CMoney兩位百萬元精度核對「含／不含外資自營商」兩種口徑，只有三日以上一致且可唯一區分時才自動銜接；差異太小、缺欄或衝突會維持警示。核對前外資歷史排名維持CMoney來源，不混接CSV；投信及自營商依相同分類更新。重匯Excel不能覆寫官方同日列。歷史資料若所有來源同時缺日，僅靠匯入檔案無法證明完整，引用前請核對來源。
 
 開發驗證可執行 `npm run test:unit`、`npm run test:integration`、`npm run test:ui`、`npm run test:e2e`；`node scripts/audit-market-records.cjs data 2026-11-05` 是唯讀本機Excel重算，僅輸出前三名摘要與新聞連結，不連網。詳細查核與追蹤見 [來源查核](docs/market-records-news-audit.md)及[Scenario matrix](docs/market-records-traceability.md)。
+
+
+## 下班 Gmail 通知
+
+1.0.25 版可在「設定 → 通知」連線自己的Gmail、儲存每日下班時段，並發送一封測試信。預設關閉，初始時段18:00至翌日09:00，可跨午夜，時區Asia/Taipei。下班時段建立的新通知保留Windows提示並加寄給本人。
+
+筆電須保持開機、小幫手留在系統匣。休眠／關機期間停止處理。Gmail接受寄送與手機通知顯示分別確認。結果未確認時先查信箱，再使用「確認後重寄」。既有Calendar授權需另加Gmail寄信授權。
+
+維護者須為desktop client所屬Google專案啟用Gmail API，核對OAuth同意畫面與敏感scope。設定、測試指令、模組與安全界線見[下班Gmail實作說明](docs/after-hours-email-implementation.md)。本人測試信、信箱收件與手機提示已由作者驗收。包含Gmail的1.0.25單檔安裝器及SHA256見[交接手冊](docs/HANDOFF.md)。
+
+Google授權期間畫面會顯示處理中，切頁返回或回到視窗後自動重新讀取本機連線狀態。開始使用一般通知時，請勾選「下班時段加寄Gmail」並按「儲存Gmail設定」；測試信可於任何時段明確觸發。

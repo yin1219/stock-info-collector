@@ -16,6 +16,7 @@ import {
 afterEach(cleanup);
 function fixture() {
   return {
+    getEmailNotifications: vi.fn(async () => ({ settings: { enabled: false, start: '18:00', end: '09:00', version: 'initial' }, account: { status: 'disconnected' as const }, deliveries: [], isolated: true })),
     listWatchlist: vi.fn(async () => [{ active: false }]),
     getScheduleSettings: vi.fn(async () => ({
       monitoring: {
@@ -51,6 +52,7 @@ describe("first-use setup checklist", () => {
     expect(screen.getByText(/2026-11-02.*2026-11-05/)).toBeVisible();
     expect(screen.getByText(/已有日資料不代表歷史完整/)).toBeVisible();
     expect(screen.getByText("需手動測試")).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Gmail 手機通知（選用）' })).toHaveTextContent('尚未啟用 Gmail');
     expect(
       screen.getByRole("heading", { name: "依工作需要選擇" }),
     ).toBeVisible();
@@ -69,11 +71,12 @@ describe("first-use setup checklist", () => {
       ["管理關注公司", "watchlist", undefined],
       ["設定 Google Calendar", "conferences", undefined],
       ["匯入歷史日資料", "market-records", undefined],
+      ["設定下班 Gmail", "settings", "通知"],
     ] as const) {
       fireEvent.click(screen.getByRole("button", { name: button }));
       expect(navigate).toHaveBeenLastCalledWith(page, tab);
     }
-    expect(close).toHaveBeenCalledTimes(6);
+    expect(close).toHaveBeenCalledTimes(7);
     for (const method of Object.values(api))
       expect(method).toHaveBeenCalledTimes(1);
   });

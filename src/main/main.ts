@@ -67,10 +67,19 @@ import { createDataExportController } from './data-export-controller';
 import { registerDataExportIpc } from './data-export-ipc';
 import { exportUserData } from '../services/export';
 import { createMarketRecordsService } from '../services/market-records';
+import { createEmailStore } from '../repositories/email';
+import { createGmailSession, GMAIL_SCOPES } from '../services/gmail-session';
+import { createGmailProvider } from '../providers/gmail';
+import { createAfterHoursEmail } from '../services/after-hours-email';
+import { createEmailNotificationChannel } from '../services/email-notification-channel';
+import { registerEmailIpc } from './email-ipc';
+import { queueMarketNotification } from './market-notification-dispatch';
 import { officialTradingDay } from '../providers/market-records';
 import { registerMarketRecordsIpc } from './market-records-ipc';
 
 let mainWindow: BrowserWindow | null = null;
+let stopEmail: (() => void) | undefined;
+let unregisterEmail: (() => void) | undefined;
 let stopMarketRecords: (() => void) | undefined;
 let applicationDatabase: ReturnType<typeof openDatabase> | null = null;
 let unregisterWatchlistHandlers: (() => void) | undefined;
@@ -290,7 +299,7 @@ function createWindow(): BrowserWindow {
   return window;
 }
 
-function initializeApplicationServices(): void {
+async function initializeApplicationServices(): Promise<void> {
   const userDataPath = app.getPath('userData');
   mkdirSync(userDataPath, { recursive: true });
   const databasePath = path.join(userDataPath, 'reporter.sqlite3');
@@ -316,6 +325,67 @@ function initializeApplicationServices(): void {
     },
   });
   const repositories = createRepositories(applicationDatabase);
+  const oauthConfiguration = loadApplicationOAuthClientConfiguration();
+  const gmail = createGmailSession({
+    store: createSecretStore(safeStorage, path.join(app.getPath('userData'), 'gmail-token.enc')),
+    configuration: oauthConfiguration,
+    createClient(credentials) {
+      const oauth = new google.auth.OAuth2(credentials.client_id, credentials.client_secret);
+      return {
+        nativeClient: oauth,
+        generateAuthUrl: options => oauth.generateAuthUrl(options),
+        async getToken(input) { return { tokens: (await oauth.getToken(input)).tokens as Record<string, unknown> }; },
+        setCredentials: tokens => oauth.setCredentials(tokens as never),
+        onTokens: listener => { oauth.on('tokens', tokens => listener(tokens as Record<string, unknown>)); },
+        async identity() {
+          const { data } = await google.oauth2({ version: 'v2', auth: oauth }).userinfo.get({}, { timeout: 12000, retry: false });
+          return { email: data.email ?? '', verified: data.verified_email === true };
+        },
+      };
+    },
+    authorize: client => authorizeGoogleCalendar({ client, scopes: GMAIL_SCOPES,
+      openExternal: url => openExternalWithFallback({
+        openExternal: target => shell.openExternal(target),
+        launchDefaultBrowser: target => new Promise<void>((resolve, reject) => {
+          execFile(path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'rundll32.exe'), ['url.dll,FileProtocolHandler', target],
+            error => error ? reject(error) : resolve());
+        }),
+        onFailure: () => logger.error('gmail-browser-open-failed', new Error('Default browser launch failed')),
+      }, url),
+    }),
+  });
+  const email = createAfterHoursEmail({
+    store: createEmailStore(applicationDatabase), session: gmail,
+    isolated: isScheduledConferenceInvocation || Boolean(process.env.REPORTER_USER_DATA_DIR && process.env.REPORTER_TEST_LIVE_GMAIL !== '1'),
+    send: (recipient, payload, createdAt) => gmail.run(async (client, owner) => {
+      if (recipient !== owner) throw new Error('Gmail 本人帳戶已變更');
+      const api = google.gmail({ version: 'v1', auth: client.nativeClient as never });
+      // Automatic HTTP retries could duplicate a message after an ambiguous send.
+      await createGmailProvider({ send: input => api.users.messages.send(input, { timeout: 12000, retry: false }) }).send(owner, payload, createdAt);
+    }),
+  });
+  await email.initialize().catch(error => logger.error('gmail-initialization-failed', error));
+  const emailLifecycle = startSchedulerLifecycle({
+    isolated: Boolean(process.env.REPORTER_USER_DATA_DIR) || isScheduledConferenceInvocation,
+    createScheduler: () => ({ tick: email.drain, catchUp: email.drain }), powerMonitor, setInterval, clearInterval,
+    onError: error => logger.error('gmail-recovery-failed', error),
+  });
+  stopEmail = () => emailLifecycle?.stop();
+  const windowsNotifications = createWindowsNotificationChannel({ Notification, onRoute: routeFromNotification });
+  const productNotifications = createEmailNotificationChannel({ windows: windowsNotifications,
+    capture: async (key, payload, createdAt) => {
+      const route = payload.route;
+      const ids = route?.type === 'event-detail' ? [route.eventId] : route?.type === 'event-list' ? route.eventIds : [];
+      const sourceUrls = ids.map(id => repositories.materialEvents.find(id)?.sourceUrl ?? '');
+      if (route?.type === 'disclosure-list') sourceUrls.push('https://www.twse.com.tw/dashboard/zh/credit/default.html', 'https://www.tpex.org.tw/zh-tw/bulletin/breach.html');
+      if (route.type === 'market-records') sourceUrls.push('https://www.twse.com.tw/zh/trading/foreign/bfi82u.html', 'https://openapi.twse.com.tw/v1/indicesReport/MI_5MINS_HIST');
+      if (route.type === 'source-status') sourceUrls.push('https://mops.twse.com.tw/', 'https://www.twse.com.tw/', 'https://www.tpex.org.tw/');
+      email.record(key, { title: payload.title, body: payload.body, sourceUrls }, createdAt);
+      void email.drain().catch(error => logger.error('gmail-dispatch-failed', error));
+    }, onFailure: error => logger.error('gmail-notification-capture-failed', error),
+  });
+
+  const dispatchMarketNotification = queueMarketNotification({ repositories, channel: productNotifications, now: () => new Date().toISOString() });
   const automaticMarketUpdates =
     !process.env.REPORTER_USER_DATA_DIR && !isScheduledConferenceInvocation;
   const marketRecords = createMarketRecordsService({
@@ -330,15 +400,9 @@ function initializeApplicationServices(): void {
       if (process.env.REPORTER_USER_DATA_DIR) throw new Error('隔離預覽不連正式資料來源');
       return (await axios.get('https://openapi.twse.com.tw/v1/indicesReport/MI_5MINS_HIST', { timeout: 12000, maxContentLength: 2000000 })).data;
     },
-    notify: (title, body) => {
-      if (process.env.REPORTER_USER_DATA_DIR || !Notification.isSupported()) return false;
-      const notification = new Notification({ title, body });
-      notification.on('click', () => {
-        if (!mainWindow || mainWindow.isDestroyed()) createWindow();
-        mainWindow?.show(); mainWindow?.focus();
-        mainWindow?.webContents.send('notification:navigate', { type: 'market-records' });
-      });
-      notification.show();
+    notify: (title, body, key) => {
+      if (process.env.REPORTER_USER_DATA_DIR) return false;
+      void dispatchMarketNotification(key, title, body).catch(error => logger.error('market-notification-failed', error));
     },
   });
   const unregisterMarket = registerMarketRecordsIpc(ipcMain, marketRecords, async (kind) => {
@@ -360,7 +424,7 @@ function initializeApplicationServices(): void {
   stopMarketRecords = () => { unregisterMarket(); marketLifecycle?.stop(); };
   const googleCalendarSession = createGoogleCalendarSession({
     store: secretStore,
-    defaultClientConfiguration: loadApplicationOAuthClientConfiguration(),
+    defaultClientConfiguration: oauthConfiguration,
     createClient(credentials) {
       const oauth = new google.auth.OAuth2(credentials.client_id, credentials.client_secret);
       return {
@@ -407,7 +471,7 @@ function initializeApplicationServices(): void {
   const directory = createCompanyRegistryProvider(http);
   const notificationChannel = enableManualLiveSources
     ? { async send(): Promise<void> { /* Manual source inspection does not display Windows Toast notifications. */ } }
-    : createWindowsNotificationChannel({ Notification, onRoute: routeFromNotification });
+    : productNotifications;
   if (!process.env.REPORTER_USER_DATA_DIR) {
     const recovery = createOutboxRecovery({ repositories, channel: notificationChannel });
     startOutboxRecovery = () => {
@@ -427,6 +491,7 @@ function initializeApplicationServices(): void {
       && ipcEvent.sender === mainWindow.webContents
       && ipcEvent.senderFrame === mainWindow.webContents.mainFrame);
   };
+  unregisterEmail = registerEmailIpc(ipcMain, email, isTrustedMainFrame);
   unregisterAppVersionHandler = registerAppVersionIpc(ipcMain, app, isTrustedMainFrame);
   unregisterDisclosureHandlers = registerDisclosureIpc(ipcMain, createDisclosureController(repositories), isTrustedMainFrame);
   unregisterMaterialHandlers = registerMaterialIpc(ipcMain, createMaterialController(repositories), isTrustedMainFrame);
@@ -675,8 +740,8 @@ function loadApplicationOAuthClientConfiguration(): unknown | undefined {
   }
 }
 
-if (!isSquirrelStartup && hasSingleInstanceLock) void app.whenReady().then(() => {
-  initializeApplicationServices();
+if (!isSquirrelStartup && hasSingleInstanceLock) void app.whenReady().then(async () => {
+  await initializeApplicationServices();
   logger.info('main-ready');
   if (!process.env.REPORTER_USER_DATA_DIR && !isScheduledConferenceInvocation) void reconcileConferenceTask?.();
   if (pendingScheduledConferenceInvocation) {
@@ -728,6 +793,8 @@ app.on('window-all-closed', () => {
 
 app.on('before-quit', () => {
   stopMarketRecords?.();
+  stopEmail?.();
+  unregisterEmail?.();
   stopOutboxRecovery?.();
   stopOutboxRecovery = undefined;
   stopTestNotification?.();

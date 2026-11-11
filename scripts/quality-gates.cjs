@@ -1,7 +1,8 @@
 function percent(coverage) {
-  if (!coverage || coverage.total === 0) {
+  if (!coverage) {
     return 0;
   }
+  if (coverage.total === 0) return 100;
   return Math.floor((coverage.covered / coverage.total) * 100);
 }
 

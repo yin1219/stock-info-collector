@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type {
+  EmailNotificationState,
   GoogleCalendarStatus,
   LoginStartupSettings,
   ReporterApi,
@@ -15,9 +16,11 @@ export type SetupApi = Pick<
   | "getLoginStartupSettings"
   | "getGoogleCalendarStatus"
   | "getMarketRecords"
+  | "getEmailNotifications"
 >;
 export type SetupTab = "監控排程" | "通知" | "啟動與系統匣";
 interface SetupData {
+  email: EmailNotificationState | null;
   watchlist: unknown[] | null;
   schedule: ScheduleSettings | null;
   startup: LoginStartupSettings | null;
@@ -44,9 +47,11 @@ export function SetupChecklist({
       api.getLoginStartupSettings(),
       api.getGoogleCalendarStatus(),
       api.getMarketRecords(),
-    ]).then(([watchlist, schedule, startup, google, market]) => {
+      Promise.resolve().then(() => api.getEmailNotifications()),
+    ]).then(([watchlist, schedule, startup, google, market, email]) => {
       if (!current) return;
       setData({
+        email: email.status === "fulfilled" ? email.value : null,
         watchlist:
           watchlist.status === "fulfilled" && Array.isArray(watchlist.value)
             ? watchlist.value
@@ -141,6 +146,14 @@ export function SetupChecklist({
         "需要同步法說會時，再前往連線並在瀏覽器授權。請同時確認每日工作狀態與關注公司。",
       action: "設定 Google Calendar",
       page: "conferences",
+    },
+    {
+      title: "Gmail 手機通知（選用）",
+      status: !data?.email ? unknown : data.email.settings.enabled
+        ? data.email.account.status === 'connected' ? '下班加寄已啟用' : '需要連線 Gmail'
+        : '尚未啟用 Gmail',
+      detail: '可在下班時段額外寄給自己的 Gmail。先連線、儲存時段並寄測試信。筆電休眠或關機時停止處理，手機提示需另確認。',
+      action: '設定下班 Gmail', page: 'settings', tab: '通知',
     },
     {
       title: "Windows 通知",

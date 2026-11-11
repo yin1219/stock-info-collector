@@ -192,4 +192,9 @@ v2 自動化測試、SQLite/provider integration、React UI、Electron E2E、tra
 
 `add-guided-onboarding` 使用本機打包MIT Driver.js，GuideProvider集中管理快速／頁面導覽，`onboarding.ts`存放七頁說明。PageHeader透過可選GuideContext顯示使用說明，demo與獨立元件可不掛Provider。localStorage `reporter.guided-onboarding.v1`只存導覽schema與complete／skipped，不隨產品版號重置。導覽不得呼叫業務寫入API，僅切頁與讀取既有頁面資料。新驗證矩陣為 `docs/onboarding-traceability.md`，隔離Electron驗重啟保存、七頁導覽、鍵盤與390px。
 
-首次設定清單 `SetupChecklist` 只讀既有五項IPC，狀態由當前設定衍生，不另存完成勾選。Windows阻擋與讀取失敗須明確呈現；通知需人工測試，資料日期範圍不表示歷史完整。入口可指定設定分頁，不自動授權、改設定、匯入或發通知。測試見 `SetupChecklist.test.tsx` 與 `first-use-setup.spec.ts`。
+首次設定清單 `SetupChecklist` 只讀六項IPC（含選用Gmail狀態），狀態由當前設定衍生，不另存完成勾選。Windows阻擋與讀取失敗須明確呈現；通知需人工測試，資料日期範圍不表示歷史完整。入口可指定設定分頁，不自動授權、改設定、匯入或發通知。測試見 `SetupChecklist.test.tsx` 與 `first-use-setup.spec.ts`。
+
+
+## 下班Gmail通知
+
+`add-after-hours-gmail-notifications`獨立變更使用SQLite v7 email_outbox／email_attempts及safeStorage gmail-token.enc。既有Windows outbox歷史保留，舊通知email預先標略過。設定預設關閉，Asia/Taipei每日跨午夜區間，使用原通知建立時間判資格。背景處理只限正式互動程序啟動／每分鐘／resume，Calendar無視窗入口不發Gmail。標準隔離userData不授權或寄信。正式Gmail API與手機提示分開驗收，需作者明確操作測試信。Gmail本機中斷不遠端撤銷共用client，Calendar撤銷後可能需重連Gmail。矩陣見docs/after-hours-email-traceability.md，TDD證據及維護者Google專案設定見docs/after-hours-email-implementation.md。
