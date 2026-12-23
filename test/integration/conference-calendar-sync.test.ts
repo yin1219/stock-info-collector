@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openDatabase } from '../../src/repositories/migrations';
 import { createRepositories } from '../../src/repositories';
 import { createConferenceSyncService } from '../../src/services/conference-sync';
+import { createGoogleCalendarGateway } from '../../src/providers/google-calendar';
 import { createTestPaths, type TestPaths } from '../support';
 
 let paths: TestPaths | undefined;
@@ -167,6 +168,7 @@ describe('conference-calendar-sync / service integration', () => {
       const result = await service.sync([conference('2454', '聯發科技股份有限公司', '115/09/20 時間：14 點 30 分 (24小時制)')]);
       expect(result).toMatchObject([{ status: 'expired' }]);
       expect(calls).toBe(0);
+      expect(repositories.conferences.list()).toHaveLength(1);
     } finally { database.close(); }
   });
 
@@ -304,5 +306,72 @@ describe('conference-calendar-sync / service integration', () => {
       vi.useRealTimers();
       database.close();
     }
+  });
+});
+
+describe('conference-calendar-sync / multiple sessions and saved history', () => {
+  it('keeps overlapping same-company sessions separate using the real Calendar gateway contract', async () => {
+    paths = await createTestPaths();
+    const database = openDatabase(paths.database);
+    const repositories = createRepositories(database);
+    const remote: Array<{ summary: string; start: { dateTime: string }; end: { dateTime: string } }> = [];
+    const insert = vi.fn(async (input: Record<string, unknown>) => { remote.push(input.requestBody as typeof remote[number]); return { data: { id: `fake-${remote.length}` } }; });
+    const calendar = createGoogleCalendarGateway({ events: {
+      async list(input) { return { data: { items: remote.filter(event => Date.parse(event.start.dateTime) < Date.parse(String(input.timeMax)) && Date.parse(event.end.dateTime) > Date.parse(String(input.timeMin))) } }; }, insert,
+    } });
+    const service = createConferenceSyncService({ repositories, calendar, now: () => '2026-12-21T11:00:00.000Z' });
+    const sources = [conference('4971', 'IET-KY', '115/12/23 時間：10 點 0 分'), conference('4971', 'IET-KY', '115/12/23 時間：11 點 0 分')];
+    try {
+      expect((await service.sync(sources)).map(row => row.status)).toEqual(['synced', 'synced']);
+      expect((await service.sync(sources)).map(row => row.status)).toEqual(['existing', 'existing']);
+      expect(insert).toHaveBeenCalledTimes(2);
+      expect(repositories.conferences.list()).toHaveLength(2);
+    } finally { database.close(); }
+  });
+  it('saves both sessions, syncs future sessions once, and preserves Calendar history after expiry', async () => {
+    paths = await createTestPaths();
+    const database = openDatabase(paths.database);
+    const repositories = createRepositories(database);
+    let instant = '2026-12-21T11:00:00.000Z';
+    const remote = new Set<string>();
+    const hasEvent = vi.fn(async (input) => remote.has(input.start.toISOString()));
+    const insert = vi.fn(async (event) => { remote.add(event.start.dateTime); return { id: `event-${remote.size}` }; });
+    const service = createConferenceSyncService({ repositories, calendar: { hasEvent, insert }, now: () => instant });
+    const sources = [conference('4971', 'IET-KY', '115/12/22 時間：14 點 0 分'), conference('4971', 'IET-KY', '115/12/23 時間：14 點 0 分')];
+    try {
+      const first = await service.sync(sources);
+      expect(first.map(row => row.status)).toEqual(['synced', 'synced']);
+      expect(repositories.conferences.list()).toHaveLength(2);
+      expect(new Set(repositories.conferences.list().map(row => row.sourceKey)).size).toBe(2);
+      expect((await service.sync(sources)).map(row => row.status)).toEqual(['existing', 'existing']);
+      expect(insert).toHaveBeenCalledTimes(2);
+      const history = repositories.calendarSyncs.find(first[0].conferenceId!)!;
+      instant = '2026-12-23T02:00:00.000Z';
+      const third = await service.sync(sources);
+      expect(third.map(row => row.status)).toEqual(['expired', 'existing']);
+      expect(third[0].conferenceId).toBe(first[0].conferenceId);
+      expect(repositories.calendarSyncs.find(first[0].conferenceId!)).toEqual(history);
+      expect(hasEvent).toHaveBeenCalledTimes(5);
+      expect(insert).toHaveBeenCalledTimes(2);
+      expect(repositories.conferences.list()).toHaveLength(2);
+    } finally { database.close(); }
+  });
+
+  it('saves a newly discovered expired session along with a future session without querying its Calendar window', async () => {
+    paths = await createTestPaths();
+    const database = openDatabase(paths.database);
+    const repositories = createRepositories(database);
+    const hasEvent = vi.fn(async () => false);
+    const insert = vi.fn(async () => ({ id: 'only-future-event' }));
+    const service = createConferenceSyncService({ repositories, calendar: { hasEvent, insert }, now: () => '2026-12-23T02:00:00.000Z' });
+    try {
+      const results = await service.sync([conference('4971', 'IET-KY', '115/12/22 時間：14 點 0 分'), conference('4971', 'IET-KY', '115/12/23 時間：14 點 0 分')]);
+      expect(results.map(row => row.status)).toEqual(['expired', 'synced']);
+      expect(repositories.conferences.list()).toHaveLength(2);
+      expect(results[0].conferenceId).toBeTruthy();
+      expect(repositories.calendarSyncs.find(results[0].conferenceId!)).toBeUndefined();
+      expect(hasEvent).toHaveBeenCalledOnce();
+      expect(insert).toHaveBeenCalledOnce();
+    } finally { database.close(); }
   });
 });

@@ -44,7 +44,7 @@ v1 保留原有依關注股號查詢法說會、排除過期或重複場次並�
 - v2 SQLite migration 前備份：資料庫旁的 `.pre-v<版本>.backup`（例如 v5 為 `.pre-v5.backup`）；不要手動清理或覆寫，除非已確認另一份可復原備份。
 - `dist/`、`stock-info-collector/`、壓縮檔與 `.exe`：建置或部署產物。
 
-## 核心流程與不可意外改變的行為
+## v1 核心流程與不可意外改變的行為
 
 1. 從 `StockNumbers` 讀取以逗號分隔的股號。
 2. 呼叫 MOPS `redirectToOld` API，取得舊版法說會結果頁 URL。
@@ -56,6 +56,8 @@ v1 保留原有依關注股號查詢法說會、排除過期或重複場次並�
 8. 事件時區固定為 `Asia/Taipei`，預設長度兩小時，提醒為前一天 Email 與 30 分鐘前 popup。
 
 修改上述行為時，必須同步更新 README，並特別驗證去重、時區、日期換算與提醒設定。這些是直接影響使用者採訪行程的產品行為。
+
+v2 法說會改用 `createConferenceListProvider`／`ajax_t100sb02_1` 年度一覽表，保留 v1 單場 adapter 與 characterization。依台北本年及次年查詢，一月加查前年度；所有有效場次先保存，Calendar 僅處理未來場次。controller 由時鐘推導 ended，過期但無同步紀錄的列為 expired／不需同步，已有同步歷史保留。Google gateway 必須比對摘要及精確開始時刻，重疊時窗不足以證明同一場。新 provider 與完整 fake pipeline、React／Electron 證據見 docs/conference-multiple-sessions.md。這次修正不變更正式 Windows 工作、v1 或追補過去 Calendar。
 
 ## 開發原則
 

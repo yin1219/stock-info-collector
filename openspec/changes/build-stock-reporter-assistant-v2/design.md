@@ -172,6 +172,14 @@ Squirrel `Setup.exe` 本身為無提示流程，應用的 `--squirrel-install`�
 
 工具環境啟動的 Electron 曾產生 HWND 與 `renderer-loaded` 紀錄，但作者與桌面視窗列均看不到；同一 Windows session 不足以證明同一可互動 desktop。提供由檔案總管雙擊的本機預覽入口，產生專用暫存 `REPORTER_USER_DATA_DIR`、標示「隔離預覽」、停用自動排程與原生 Toast，不觸碰正式 userData。自動測試檢查隔離參數與 renderer，最終可見與可操作性以作者在互動桌面的具名驗收為準；此入口不執行 installer。
 
+### 13. 同公司多場法說會來源
+
+官方 `ajax_t100sb07_1` 於 4971 只回 12/23 玉山證券單場，`ajax_t100sb02_1` 的 115 年列表則包含 12/22 中信證券與 12/23 兩場。v2 改用後者，透過既有 redirectToOld 與有限 HTTP 重試按公司／年度查詢（TYPEK=all、month 空白）；範圍為台北本年及次年，一月追加前年度。原 v1 與單場 characterization parser 保留。列表逐列核對表頭、公司、日期時間；明確無資料才接受空結果，未知格式不靜默當零筆。不同日期／時間分列，共用 PDF 不作識別。
+
+service 先 upsert 有效場次，再對過期活動返回 expired，既有 calendar_syncs 不覆寫；未來場次沿用遠端查重與授權失效保護。controller.list 由注入時鐘推導 ended，UI 以「已結束」呈現並保留原 Calendar 狀態。無需 schema migration，不回填過去 Calendar 活動或修改每日工作。先用固定 HTML、隔離 SQLite、fake Calendar、React 及 Electron 測試失敗，再實作，最後 opt-in 4971 官方唯讀驗證後封裝。
+
+Calendar gateway 除摘要外須比對精確開始時刻；Google 查詢時窗包含重疊活動，不能單憑同名事件判定存在。過期且從未同步的列由 controller 衍生 expired／不需同步，無須寫入 calendar_syncs 或改 SQLite schema。
+
 ## Risks / Trade-offs
 
 - [MOPS/TWSE/TPEX 格式或防爬政策改變] → provider 分離、fixture 契約測試、來源健康狀態、有限重試及每日對帳。

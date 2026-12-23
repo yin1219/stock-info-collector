@@ -102,10 +102,11 @@ interface ConferenceRow {
   stockCode: string;
   companyName: string;
   startsAt: string;
+  ended?: boolean;
   location: string;
   content: string;
   sourceUrl?: string;
-  syncStatus: "pending" | "existing" | "synced" | "failed";
+  syncStatus: "pending" | "existing" | "synced" | "failed" | "expired";
   lastError: string | null;
 }
 
@@ -1753,7 +1754,7 @@ export function App() {
                   <tbody>
                     {conferenceRows.map((row) => (
                       <tr key={row.id}>
-                        <td>{formatTaipeiDateTime(row.startsAt)}</td>
+                        <td>{formatTaipeiDateTime(row.startsAt)}{row.ended && <><br /><span className="muted">已結束</span></>}</td>
                         <td>
                           <strong>{row.companyName}</strong>
                           <br />
@@ -1778,7 +1779,9 @@ export function App() {
                               row.syncStatus === "synced" ? "positive" : ""
                             }
                           >
-                            {row.syncStatus === "pending"
+                            {row.syncStatus === "expired"
+                              ? "不需同步"
+                              : row.syncStatus === "pending"
                               ? "待同步"
                               : row.syncStatus === "existing"
                                 ? "已存在"

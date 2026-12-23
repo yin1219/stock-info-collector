@@ -13,7 +13,7 @@ function setup() {
   const conferences = [{ id: 'conf-1', companyId: 'company-1', stockCode: '2330', companyName: '台積電', sourceKey: 'mops:conf-1', startsAt: '2026-10-01T02:00:00.000Z', location: '台北', content: '法說會' }];
   const repositories = {
     conferences: { list: vi.fn(() => conferences) },
-    calendarSyncs: { find: vi.fn(() => ({ status: 'pending' as const, lastError: null })) },
+    calendarSyncs: { find: vi.fn((): { status: string; lastError: null } | undefined => ({ status: 'pending', lastError: null })) },
     watchlist: { list: vi.fn(() => [{ stockCode: '2330', active: true }]) },
   };
   const syncConferences = vi.fn(async () => [{ status: 'synced' }, { status: 'failed', errorMessage: 'Google Calendar 授權已失效，請重新授權', authorizationRequired: true }]);
@@ -26,6 +26,26 @@ function setup() {
 }
 
 describe('conference-calendar-sync / main-process controller', () => {
+  it('marks a saved past session ended while retaining its previous Calendar outcome', () => {
+    const { controller, repositories } = setup();
+    repositories.calendarSyncs.find.mockReturnValue({ status: 'synced', lastError: null });
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-23T02:00:00.000Z'));
+    try {
+      expect(controller.list()).toEqual([expect.objectContaining({ id: 'conf-1', ended: true, syncStatus: 'synced' })]);
+      vi.setSystemTime(new Date('2026-09-01T02:00:00.000Z'));
+      expect(controller.list()).toEqual([expect.objectContaining({ ended: false, syncStatus: 'synced' })]);
+    } finally { vi.useRealTimers(); }
+  });
+  it('shows that a newly discovered past session needs no Calendar sync', () => {
+    const { controller, repositories } = setup();
+    repositories.calendarSyncs.find.mockReturnValue(undefined);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-23T02:00:00.000Z'));
+    try {
+      expect(controller.list()[0]).toMatchObject({ ended: true, syncStatus: 'expired', lastError: null });
+    } finally { vi.useRealTimers(); }
+  });
   it('reports calendar sync state without exposing saved credentials', async () => {
     const { controller } = setup();
     await expect(controller.status()).resolves.toEqual({ status: 'connected' });

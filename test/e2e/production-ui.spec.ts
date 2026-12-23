@@ -66,6 +66,11 @@ test("production UI / real persisted data / approved seven-page layout and watch
       const future = new Date(Date.now() + 2 * 86400000).toISOString();
       db.prepare(
         "INSERT INTO conferences(id,company_id,stock_code,company_name,source_key,starts_at,location,content) VALUES(?,?,?,?,?,?,?,?)",
+      ).run('conf-past', '2330', '2330', '台積電', 'conf-past', new Date(Date.now() - 86400000).toISOString(), '中信證券', '已結束的隔離測試場次');
+      db.prepare("INSERT INTO calendar_syncs(id,conference_id,status,calendar_event_id,updated_at) VALUES(?,?,?,?,?)")
+        .run('past-sync', 'conf-past', 'existing', 'fake-event', new Date().toISOString());
+      db.prepare(
+        "INSERT INTO conferences(id,company_id,stock_code,company_name,source_key,starts_at,location,content) VALUES(?,?,?,?,?,?,?,?)",
       ).run(
         "conf",
         "2330",
@@ -131,6 +136,11 @@ test("production UI / real persisted data / approved seven-page layout and watch
       if (page === "盤面紀錄") {
         await window.getByLabel("盤面資料日期", { exact: true }).fill("2026-11-04");
         await expect(window.getByText("+1,400.00").first()).toBeVisible();
+      }
+      if (page === "法說會") {
+        await expect(window.getByText('已結束', { exact: true })).toBeVisible();
+        await expect(window.getByRole('row').filter({ hasText: '中信證券' })).toContainText('已存在');
+        await expect(window.getByRole('row').filter({ hasText: '線上法人說明會' })).toContainText('待同步');
       }
       await window.screenshot({ path: path.join(output, `${file}.png`) });
       if (page === "總覽") {

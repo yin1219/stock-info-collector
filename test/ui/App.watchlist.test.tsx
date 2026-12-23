@@ -1023,6 +1023,31 @@ describe("watchlist-management / UI", () => {
     ).toBeVisible();
   });
 
+  it("conference-calendar-sync / UI / shows ended sessions alongside future sessions and keeps their Calendar history", async () => {
+    const api = setupApi();
+    vi.mocked(api.listConferences).mockResolvedValue([
+      { id: 'past', stockCode: '4971', companyName: 'IET-KY', startsAt: '2026-12-22T06:00:00.000Z', location: '中信證券', ended: true, syncStatus: 'existing', lastError: null },
+      { id: 'future', stockCode: '4971', companyName: 'IET-KY', startsAt: '2026-12-23T06:00:00.000Z', location: '玉山證券', ended: false, syncStatus: 'pending', lastError: null },
+    ]);
+    renderWatchlist();
+    await userEvent.click(await screen.findByRole('tab', { name: '法說會' }));
+    expect(await screen.findByText('已結束')).toBeVisible();
+    expect(screen.getAllByText('IET-KY')).toHaveLength(2);
+    expect(screen.getByText('已存在')).toBeVisible();
+    expect(screen.getByText('待同步')).toBeVisible();
+  });
+
+  it('conference-calendar-sync / UI / does not suggest Calendar sync for an ended session without sync history', async () => {
+    const api = setupApi();
+    vi.mocked(api.listConferences).mockResolvedValue([{ id: 'past', stockCode: '4971', companyName: 'IET-KY', startsAt: '2026-12-22T06:00:00.000Z', location: '中信證券', ended: true, syncStatus: 'expired', lastError: null }]);
+    renderWatchlist();
+    await userEvent.click(await screen.findByRole('tab', { name: '法說會' }));
+    expect(await screen.findByText('已結束')).toBeVisible();
+    expect(screen.getByText('不需同步')).toBeVisible();
+    expect(screen.queryByText('同步失敗')).not.toBeInTheDocument();
+    expect(screen.queryByText('待同步')).not.toBeInTheDocument();
+  });
+
   it("conference-calendar-sync / UI / shows sync outcomes and reauthorization action for saved conferences", async () => {
     const api = setupApi();
     renderWatchlist();

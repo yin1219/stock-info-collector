@@ -38,9 +38,11 @@ export function createGoogleCalendarController(dependencies: {
     },
 
     list() {
+      const currentTime = (dependencies.now ?? (() => new Date()))().getTime();
       return dependencies.repositories.conferences.list().map((conference) => {
         const sync = dependencies.repositories.calendarSyncs.find(conference.id);
-        return { ...conference, syncStatus: sync?.status ?? 'pending', lastError: sync?.lastError ?? null };
+        const ended = new Date(conference.startsAt).getTime() < currentTime;
+        return { ...conference, ended, syncStatus: sync?.status ?? (ended ? 'expired' : 'pending'), lastError: sync?.lastError ?? null };
       });
     },
 

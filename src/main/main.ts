@@ -46,7 +46,7 @@ import { openSourceLink } from './external-source-links';
 import { routeIsolatedSourceRequest } from './isolated-source-proxy';
 import { withOfficialHttpRetry } from './official-http-retry';
 import { createGoogleCalendarGateway, type GoogleCalendarApiPort } from '../providers/google-calendar';
-import { createLegacyConferenceProvider } from '../providers/conference';
+import { createConferenceListProvider } from '../providers/conference';
 import { createConferenceHttpClient } from './conference-http';
 import { classifyConferenceSchedule, ALTERNATE_LEGACY_CONFERENCE_TASK_NAME, LEGACY_CONFERENCE_TASK_NAME, V2_CONFERENCE_TASK_NAME } from './conference-task-plan';
 import { bootstrapConferenceTask } from './conference-task-bootstrap';
@@ -496,11 +496,11 @@ async function initializeApplicationServices(): Promise<void> {
   unregisterDisclosureHandlers = registerDisclosureIpc(ipcMain, createDisclosureController(repositories), isTrustedMainFrame);
   unregisterMaterialHandlers = registerMaterialIpc(ipcMain, createMaterialController(repositories), isTrustedMainFrame);
   const conferenceHttp = createConferenceHttpClient(axios);
-  const legacyConferenceProvider = createLegacyConferenceProvider(conferenceHttp);
+  const conferenceProvider = createConferenceListProvider(conferenceHttp);
   const googleCalendarController = createGoogleCalendarController({
     session: googleCalendarSession,
     repositories,
-    fetchConferences: (codes) => legacyConferenceProvider.fetch(codes),
+    fetchConferences: (codes) => conferenceProvider.fetch(codes),
     syncConferences: async (conferences) => {
       const authClient = await googleCalendarSession.getAuthorizedClient();
       const calendar = google.calendar({ version: 'v3', auth: authClient.nativeClient as never });

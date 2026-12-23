@@ -59,10 +59,6 @@ export function createConferenceSyncService(dependencies: {
         const current = new Date(now());
         const start = new Date(event.start.dateTime);
         const end = new Date(event.end.dateTime);
-        if (start < current) {
-          results[index] = { status: 'expired', summary: event.summary };
-          continue;
-        }
 
         let conferenceId: string | undefined;
         try {
@@ -79,6 +75,10 @@ export function createConferenceSyncService(dependencies: {
               sourceUrl: source.SourceUrl,
             }).id;
           });
+          if (start < current) {
+            results[index] = { status: 'expired', summary: event.summary, conferenceId };
+            continue;
+          }
           dependencies.repositories.transaction(() => dependencies.repositories.calendarSyncs.upsert({
             conferenceId: conferenceId!, status: 'pending', updatedAt: now(),
           }));

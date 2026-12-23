@@ -1,14 +1,14 @@
 # 股市記者小幫手交接手冊
 
-更新日為 2026-11-11，時區為 Asia/Taipei。本手冊整理目前可接手狀態、技術邊界與新增需求，詳細歷史證據保留在各 Scenario 矩陣。
+更新日為 2026-12-23，時區為 Asia/Taipei。本手冊整理目前可接手狀態、技術邊界與新增需求，詳細歷史證據保留在各 Scenario 矩陣。
 
 ## 1. 一頁摘要
 
 - 專案位於 `F:\SideProject\stock-info-collector`，GitHub為 https://github.com/yin1219/stock-info-collector ，目前分支為master。
-- 本機發佈安裝檔為1.0.25，含下班Gmail通知。上一版1.0.24對應 `0a0e47e`。本版提交識別可由 `git log -1` 核對。
-- v2主體75/75、介面改版18/18、導覽與首次設定10/10已完成。獨立盤面紀錄變更11/12，剩餘1.4外資分類多日實值核對。
-- Goal工具目前回傳無active Goal。工作進度依OpenSpec與Scenario矩陣核對，新增Goal依使用者明確要求建立。
-- 最新新增需求為下班時段額外寄Gmail。使用者已選定先限定筆電開機且程式背景運作期間。add-after-hours-gmail-notifications已完成11/11。本人Gmail寄信、收件與手機提示由作者確認通過，授權切頁狀態已修正並通過自動化回歸。本次發佈內容見第9節。
+- 本機發佈安裝檔為1.0.26，修正同公司多場法說會漏收、過期保存及同日重疊活動查重。上一版1.0.25對應 `ae72259`。本版提交識別可由 `git log -1` 核對。
+- v2主體含本次修正79/79、介面改版18/18、導覽與首次設定10/10已完成。獨立盤面紀錄變更11/12，剩餘1.4外資分類多日實值核對。
+- 工作進度依OpenSpec與Scenario矩陣核對；Goal工具的即時狀態需另行查詢，新增Goal依使用者明確要求建立。
+- 本次來源、保存、顯示及去重行為見第12節。下班Gmail仍限定筆電開機且程式背景運作期間，獨立變更11/11已完成；正式本人收信與手機提示的既有驗收保留。
 - 使用者重視實際資料與呈現、嚴格TDD、有限範圍sub-agent code/test review、可人工接手的文件，以及足夠的Playwright驗證。
 
 ## 2. 安裝檔與發佈狀態
@@ -21,9 +21,9 @@ F:\SideProject\stock-info-collector\artifacts\forge-out\make\squirrel.windows\x6
 
 | 項目 | 核對結果 |
 | --- | --- |
-| 版本 | 1.0.25 |
-| 檔案大小 | 167804928 bytes |
-| SHA256 | 656C4C64476C0FD014B0E37C930D9BF844DB493896573812337295B87BC82124 |
+| 版本 | 1.0.26 |
+| 檔案大小 | 167809024 bytes |
+| SHA256 | 4A286BF33A03E6A1152299D649E36714213E5E01995EF1BA268ABAEDE787C802 |
 | 簽章 | 未簽章 |
 | OAuth client | 已依作者授權封裝desktop client設定 |
 | 使用者token | 封裝清單檢查排除 |
@@ -33,7 +33,7 @@ F:\SideProject\stock-info-collector\artifacts\forge-out\make\squirrel.windows\x6
 
 安裝器偵測已安裝的v2後會詢問關閉舊版。作者已驗過同意與取消路徑。更新後由捷徑開啟並核對側欄完整版本號，舊背景程序曾造成仍開到舊版的問題。一般使用者的Google登入從程式按鈕啟動，desktop client由發佈者提供。
 
-1.0.25單檔安裝包通過封裝清單與隔離Windows啟動測試，並核對NUPKG內app.asar和受測封裝版一致。
+1.0.26單檔安裝包通過封裝清單與隔離Windows啟動測試，並核對NUPKG內app.asar和受測封裝版一致。未自動安裝或執行正式Calendar寫入；桌面client暫存副本已清除。後文1.0.24／1.0.25段落保留為既有功能的歷史證據。
 
 ## 3. 已完成的產品功能
 
@@ -168,7 +168,7 @@ node node_modules/typescript/bin/tsc --noEmit
 openspec validate --all --strict
 ```
 
-最近完整發佈驗證為217 unit、145 integration、92 React、18 Electron、52 architecture、4 v1 characterization通過。coverage lines93.68%、branches83.84%，quality gate通過，四個OpenSpec strict通過。這是1.0.24發佈證據，後續修改依影響範圍補驗。
+1.0.26完整發佈驗證為252 unit、182 integration、100 React、20 Electron、56 architecture、4 v1 characterization通過。coverage lines94.33%、branches84.82%，critical/domain/services品質門檻通過，TypeScript與五個OpenSpec strict通過。官方4971唯讀預覽取得12筆含12/22與12/23，未查寫Google；安裝器與隔離封裝smoke通過。
 
 ### 封裝
 
@@ -187,7 +187,7 @@ build產生Forge package，make再產生Squirrel與單檔wrapper。封裝client�
 
 | 變更 | 進度 | 證據 |
 | --- | --- | --- |
-| build-stock-reporter-assistant-v2 | 75/75 | docs/scenario-traceability.md |
+| build-stock-reporter-assistant-v2 | 79/79 | docs/scenario-traceability.md、docs/conference-multiple-sessions.md |
 | redesign-reporter-ui-demo | 18/18 | docs/reporter-ui-traceability.md、docs/reporter-ui-integration.md |
 | add-guided-onboarding | 10/10 | docs/onboarding-traceability.md |
 | add-market-records | 11/12 | docs/market-records-traceability.md、docs/market-records-news-audit.md |
@@ -228,7 +228,7 @@ Telegram、ntfy或Pushover可作手機通知替代管道，發送端仍依第一
 
 ## 10. 可貼入新聊天的接手摘要
 
-專案位於F:\SideProject\stock-info-collector，本機發佈版1.0.25，含下班Gmail功能，提交識別以git log為準。先讀AGENTS.md與docs/HANDOFF.md，保留index.js、.agents/、token及.codex-resume.ps1既有變更。v2 75/75、介面18/18、導覽10/10完成，盤面11/12尚待CMoney外資／TWSE真實分類核對。新增下班Gmail已限定筆電開機運作，OpenSpec add-after-hours-gmail-notifications已實作並通過離線驗證、tasks 11/11。正式本人測試信與手機提示已由作者確認，另修正授權切頁後的狀態並通過session／React／Electron回歸。發佈檔案與驗證見第2及第11節。標準測試用fake來源／Gmail及隔離userData，有界code/test sub-agent review各一次。正式Gmail授權與測試信由作者明確操作，Calendar與Windows工作按本次授權範圍處理。先核對實際狀態再接未完成工作。
+專案位於 F:\SideProject\stock-info-collector，本機發佈版1.0.26。先讀AGENTS.md與docs/HANDOFF.md，保留index.js、.agents/、token及.codex-resume.ps1既有變更。本次多場法說會修正與TDD證據見docs/conference-multiple-sessions.md；v2含新增任務79/79、介面18/18、導覽10/10、Gmail11/11完成，盤面11/12仍待CMoney外資／TWSE分類核對。標準測試使用fake來源／Google與隔離userData，已完成有界code/test review與1.0.26封裝。4971官方唯讀取得12場含12/22、12/23，過期場次保存但不補寫Calendar；未來依精確開始時間查重。未改正式Windows工作或執行正式Calendar寫入，既有Google/Gmail人工驗收保留。提交識別以git log核對。
 
 
 ## 11. Gmail完成檢查點
@@ -242,3 +242,10 @@ Telegram、ntfy或Pushover可作手機通知替代管道，發送端仍依第一
 - Gmail開發入口為scripts/launch-gmail-preview.cmd。主程序變更需重開；可用launch-dev-preview.ps1的PreviewDataDirectory沿用已知TEMP隔離資料，路徑驗證拒絕正式資料。
 - 1.0.25單檔安裝器已完成，含原授權desktop OAuth client與Gmail設定，封裝檢查確認使用者token已排除。
 - 原使用者index.js、.agents/、.codex-resume.ps1及token檔保留。這次沒有執行正式Calendar寫入或修改Windows工作。
+
+
+## 12. 多場法說會修正
+
+1.0.26使用官方年度一覽表，取台北本年與次年、一月加查前年度；同公司不同日期或時間分別保存。過期活動顯示「已結束」，從未同步者顯示「不需同步」，已有同步歷史保留；不回填過去Calendar。未來活動以相同摘要及精確開始時刻判重，修正重疊時窗誤判。
+
+升級後在「法說會」手動同步一次或等待既有每日工作，即可補存查詢範圍內的舊活動。操作可能新增尚未存在的未來Calendar活動。首次升級不改Windows工作或資料庫schema。來源限制、失敗測試、審查處置及重跑方式見[多場法說會驗證](conference-multiple-sessions.md)。

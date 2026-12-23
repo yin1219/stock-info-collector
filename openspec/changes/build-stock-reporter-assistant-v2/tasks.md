@@ -108,3 +108,10 @@
 
 - [x] 10.1 由獨立 sub-agent 依九項 OpenSpec capability、design 與 Scenario traceability 對 v2 變更做一次有界 code review；回報可重現且影響規格／安全／資料正確性的發現，修正 P0/P1 並驗證，P2 有明確處置紀錄
 - [x] 10.2 由另一獨立 sub-agent 依相同規格做一次有界 unit／integration test review；檢查測試是否真正能抓到錯誤、fixture 與時鐘／SQLite／外部隔離是否可信，補齊高風險缺口並驗證，不以無目的覆蓋率或風格重寫延長審查
+
+## 11. 修正同公司多場法說會漏收
+
+- [x] 11.1 先以 4971 的 12/22／12/23 固定樣本重現單場來源漏收，改用官方年度一覽表逐列解析；查本年及次年，一月加查前年度，覆蓋跨月／跨年、明確空結果與無效來源
+- [x] 11.2 先以隔離 SQLite／fake Calendar 失敗測試定義先保存全部有效場次，過期場次不查寫 Calendar，未來場次各別查重、重跑不重複且遠端查詢失敗不新增
+- [x] 11.3 先以 controller／React／Electron 失敗測試定義過期列顯示「已結束」，仍保留原有 Calendar 同步紀錄；確認同公司多場皆可見
+- [x] 11.4 更新 Scenario traceability、README、AGENTS 與交接文件，執行一次有界 code／test review，離線回歸與 opt-in 官方唯讀來源驗證通過後打包新版 installer 並完成隔離封裝 smoke（1.0.26：534 Vitest、20 Electron、coverage gate、TypeScript、五項 strict、4971 官方12場唯讀預覽、installer與隔離Windows smoke皆通過）
