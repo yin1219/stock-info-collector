@@ -113,6 +113,10 @@ Remove-Item Env:REPORTER_TEST_TRAY, Env:REPORTER_USER_DATA_DIR -ErrorAction Sile
 
 ## 製作 Windows 安裝包
 
+最外層 EXE 封裝完成後，由 `scripts/installer-version.cjs` 使用鎖定的 resedit 更新版本資源。右鍵詳細資料的檔案／產品版本取自 package.json，數字版本補為四段，產品名稱與安裝程式描述支援中文；這個步驟在任何未來數位簽署前完成。`test:installer-smoke` 會同時核對文字／數字版本、名稱與描述，以及解壓後內層安裝器及提示腳本不變。
+
+若程式與內層安裝器維持同版，可執行 `node scripts/wrap-windows-installer.cjs --input-existing-squirrel` 只重做外層，再跑 `npm run test:installer-smoke`；不要用它替代程式版本變更時的完整 make。
+
 ```powershell
 npm run build
 npm run test:windows-smoke

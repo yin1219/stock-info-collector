@@ -157,6 +157,8 @@ npm run test:windows-task-smoke
 
 ## 變更後驗證
 
+最外層 IExpress installer 必須在 staging 用 `scripts/installer-version.cjs` 更新全部 VERSIONINFO 語言與 codepage，文字與固定數字版本都從 package.json 取得，成功後才複製交付。保留 CAB／其他資源與 overlay，任何未來簽章置於 metadata 完成之後，不可覆寫已簽署輸入。合成 PE 與失敗不發布測試位於 test/architecture/installer-version.test.cjs；installer-package-smoke.ps1 以 Windows FileVersionInfo 再核對並解壓比對負載。供 Windows PowerShell 5.1 的含中文 .ps1 必須使用 UTF-8 BOM。僅同版本內層可用 --input-existing-squirrel 重包；程式改版仍需完整 make。
+
 依變更範圍採用最小且足夠的驗證：
 
 1. JavaScript 變更至少執行 `node --check index.js`。

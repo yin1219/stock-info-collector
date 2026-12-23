@@ -89,6 +89,9 @@ Change: `build-stock-reporter-assistant-v2`
 | conference-calendar-sync | 同公司多場法說會完整保存 | 補抓到已結束活動 | SQLite + controller + React + Electron | `saves a newly discovered expired session along with a future session without querying its Calendar window`; `marks a saved past session ended while retaining its previous Calendar outcome`; `does not suggest Calendar sync for an ended session without sync history`; `production UI / real persisted data / approved seven-page layout and watchlist writes` | Automated |
 | conference-calendar-sync | 同公司多場法說會完整保存 | 列表空結果與格式錯誤 | provider contract + per-item sync integration | `conference-calendar-sync / complete conference list` checks explicit no-data, blocked/unknown pages, date overflow, invalid clock, malformed source reinterpretation, company mismatch and redirect restrictions; `conference-calendar-sync / service integration / stores sync outcomes, avoids existing calendar events, and continues after one invalid event` | Automated |
 
+| windows-distribution | 安裝檔顯示產品版本資訊 | 查看安裝檔詳細資料 | synthetic PE + Windows FileVersionInfo | `windows-distribution / outer installer metadata / updates all languages and fixed versions without changing the payload`; `creates missing version data and rejects invalid metadata without touching the file`; installer-package-smoke.ps1 checks native Windows string and numeric versions, Chinese product/description and filename; rebuilt outer 1.0.26 passed native Windows checks | Automated |
+| windows-distribution | 安裝檔顯示產品版本資訊 | 更新版本資源後解壓安裝檔 | synthetic PE + actual archive smoke | `windows-distribution / outer installer metadata / refuses to publish or report success when stamping rejects`; installer-package-smoke.ps1 extracts without installing and verifies inner SHA256, exact preflight scripts and authorized client/no-token entries; rebuilt 1.0.26 passed | Automated |
+
 ## Characterization-only invariants
 
 | Invariant | Layer | Evidence | Status |

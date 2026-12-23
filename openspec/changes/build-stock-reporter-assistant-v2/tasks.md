@@ -115,3 +115,9 @@
 - [x] 11.2 先以隔離 SQLite／fake Calendar 失敗測試定義先保存全部有效場次，過期場次不查寫 Calendar，未來場次各別查重、重跑不重複且遠端查詢失敗不新增
 - [x] 11.3 先以 controller／React／Electron 失敗測試定義過期列顯示「已結束」，仍保留原有 Calendar 同步紀錄；確認同公司多場皆可見
 - [x] 11.4 更新 Scenario traceability、README、AGENTS 與交接文件，執行一次有界 code／test review，離線回歸與 opt-in 官方唯讀來源驗證通過後打包新版 installer 並完成隔離封裝 smoke（1.0.26：534 Vitest、20 Electron、coverage gate、TypeScript、五項 strict、4971 官方12場唯讀預覽、installer與隔離Windows smoke皆通過）
+
+## 12. 最外層安裝檔版本資訊
+
+- [x] 12.1 先以 Windows installer smoke 重現外層仍顯示 WEXTRACT 版本，並以合成 PE 測試定義產品文字與數字版號、中文名稱／描述、多語資源及負載保持不變
+- [x] 12.2 封裝後依 package.json 自動寫入最外層版本資源，再交付；保留既有內層安裝器與升級前提示，版本錯誤或資源更新失敗不得當作成功
+- [x] 12.3 有界 code／test review 各一次，通過針對性離線測試、OpenSpec strict 與外層重建／解壓 smoke；更新 README、AGENTS、traceability 與交接校驗值並提交推送（59項架構含新增3項版本資源測試、五項strict及實際Windows版本／解壓檢查通過，程式本體維持1.0.26）

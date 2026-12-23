@@ -6,7 +6,7 @@
 
 - 專案位於 `F:\SideProject\stock-info-collector`，GitHub為 https://github.com/yin1219/stock-info-collector ，目前分支為master。
 - 本機發佈安裝檔為1.0.26，修正同公司多場法說會漏收、過期保存及同日重疊活動查重。上一版1.0.25對應 `ae72259`。本版提交識別可由 `git log -1` 核對。
-- v2主體含本次修正79/79、介面改版18/18、導覽與首次設定10/10已完成。獨立盤面紀錄變更11/12，剩餘1.4外資分類多日實值核對。
+- v2主體含本次修正82/82、介面改版18/18、導覽與首次設定10/10已完成。獨立盤面紀錄變更11/12，剩餘1.4外資分類多日實值核對。
 - 工作進度依OpenSpec與Scenario矩陣核對；Goal工具的即時狀態需另行查詢，新增Goal依使用者明確要求建立。
 - 本次來源、保存、顯示及去重行為見第12節。下班Gmail仍限定筆電開機且程式背景運作期間，獨立變更11/11已完成；正式本人收信與手機提示的既有驗收保留。
 - 使用者重視實際資料與呈現、嚴格TDD、有限範圍sub-agent code/test review、可人工接手的文件，以及足夠的Playwright驗證。
@@ -23,7 +23,8 @@ F:\SideProject\stock-info-collector\artifacts\forge-out\make\squirrel.windows\x6
 | --- | --- |
 | 版本 | 1.0.26 |
 | 檔案大小 | 167809024 bytes |
-| SHA256 | 4A286BF33A03E6A1152299D649E36714213E5E01995EF1BA268ABAEDE787C802 |
+| SHA256 | C32E8506A6D0147ADC36F1B022F95F45494D0A3584FC5C526723214BF843CBEC |
+| 外層詳細資料 | FileVersion／ProductVersion 1.0.26，數字版號1.0.26.0，產品名稱／安裝程式描述為中文 |
 | 簽章 | 未簽章 |
 | OAuth client | 已依作者授權封裝desktop client設定 |
 | 使用者token | 封裝清單檢查排除 |
@@ -187,7 +188,7 @@ build產生Forge package，make再產生Squirrel與單檔wrapper。封裝client�
 
 | 變更 | 進度 | 證據 |
 | --- | --- | --- |
-| build-stock-reporter-assistant-v2 | 79/79 | docs/scenario-traceability.md、docs/conference-multiple-sessions.md |
+| build-stock-reporter-assistant-v2 | 82/82 | docs/scenario-traceability.md、docs/conference-multiple-sessions.md |
 | redesign-reporter-ui-demo | 18/18 | docs/reporter-ui-traceability.md、docs/reporter-ui-integration.md |
 | add-guided-onboarding | 10/10 | docs/onboarding-traceability.md |
 | add-market-records | 11/12 | docs/market-records-traceability.md、docs/market-records-news-audit.md |
@@ -228,7 +229,7 @@ Telegram、ntfy或Pushover可作手機通知替代管道，發送端仍依第一
 
 ## 10. 可貼入新聊天的接手摘要
 
-專案位於 F:\SideProject\stock-info-collector，本機發佈版1.0.26。先讀AGENTS.md與docs/HANDOFF.md，保留index.js、.agents/、token及.codex-resume.ps1既有變更。本次多場法說會修正與TDD證據見docs/conference-multiple-sessions.md；v2含新增任務79/79、介面18/18、導覽10/10、Gmail11/11完成，盤面11/12仍待CMoney外資／TWSE分類核對。標準測試使用fake來源／Google與隔離userData，已完成有界code/test review與1.0.26封裝。4971官方唯讀取得12場含12/22、12/23，過期場次保存但不補寫Calendar；未來依精確開始時間查重。未改正式Windows工作或執行正式Calendar寫入，既有Google/Gmail人工驗收保留。提交識別以git log核對。
+專案位於 F:\SideProject\stock-info-collector，本機發佈版1.0.26。先讀AGENTS.md與docs/HANDOFF.md，保留index.js、.agents/、token及.codex-resume.ps1既有變更。本次多場法說會修正與TDD證據見docs/conference-multiple-sessions.md；v2含新增任務82/82、介面18/18、導覽10/10、Gmail11/11完成，盤面11/12仍待CMoney外資／TWSE分類核對。標準測試使用fake來源／Google與隔離userData，已完成有界code/test review與1.0.26封裝。4971官方唯讀取得12場含12/22、12/23，過期場次保存但不補寫Calendar；未來依精確開始時間查重。未改正式Windows工作或執行正式Calendar寫入，既有Google/Gmail人工驗收保留。提交識別以git log核對。
 
 
 ## 11. Gmail完成檢查點
@@ -249,3 +250,12 @@ Telegram、ntfy或Pushover可作手機通知替代管道，發送端仍依第一
 1.0.26使用官方年度一覽表，取台北本年與次年、一月加查前年度；同公司不同日期或時間分別保存。過期活動顯示「已結束」，從未同步者顯示「不需同步」，已有同步歷史保留；不回填過去Calendar。未來活動以相同摘要及精確開始時刻判重，修正重疊時窗誤判。
 
 升級後在「法說會」手動同步一次或等待既有每日工作，即可補存查詢範圍內的舊活動。操作可能新增尚未存在的未來Calendar活動。首次升級不改Windows工作或資料庫schema。來源限制、失敗測試、審查處置及重跑方式見[多場法說會驗證](conference-multiple-sessions.md)。
+
+
+## 13. 最外層版本資訊修正
+
+維持程式與Squirrel 1.0.26，僅重建最外層，右鍵詳細資料現為FileVersion／ProductVersion 1.0.26、固定數字1.0.26.0、中文產品與安裝程式描述、正確OriginalFilename。SHA256已更新第2節；內層安裝器與既有提示腳本保持一致。
+
+先以原包Windows smoke重現WEXTRACT版本錯，再以合成PE測試更新文字／固定數字、多語、中文、RCDATA／overlay與非法版本不修改檔案。最小實作後通過，實際重包又抓到PowerShell5.1中文腳本需UTF8 BOM，修正後Windows原生版本檢查及解壓／內層hash／腳本／client-no-token檢查通過。Code review一次無P0-P2；test review唯一P2為資源更新失敗的發布邊界，已加VM注入拒絕測試，確認非零退出、不覆寫交付檔且不報成功。版本與既有preflight針對性測試11/11通過。
+
+新增依賴僅為已鎖定的開發工具resedit 2.0.3，不進入執行期。完整534 Vitest／20 Electron、coverage與型別驗證沿用本次較早已通過的1.0.26程式本體；本次另外重跑59項架構（含新增3項版本資源測試）、Scenario與五項OpenSpec strict並通過。沒有執行正式安裝、Calendar寫入或Windows工作。

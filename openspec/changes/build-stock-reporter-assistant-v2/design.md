@@ -180,6 +180,12 @@ service 先 upsert 有效場次，再對過期活動返回 expired，既有 cale
 
 Calendar gateway 除摘要外須比對精確開始時刻；Google 查詢時窗包含重疊活動，不能單憑同名事件判定存在。過期且從未同步的列由 controller 衍生 expired／不需同步，無須寫入 calendar_syncs 或改 SQLite schema。
 
+### 14. 最外層安裝檔版本資源
+
+IExpress wrapper 原先沿用 WEXTRACT 的 Windows 版本資訊。封裝流程在 IExpress 產物仍位於 staging 時，以鎖定的 resedit 2.0.3 公開 API 從 package.json 更新全部 VERSIONINFO 語言／codepage、文字 FileVersion／ProductVersion、四段固定版本、中文 ProductName／FileDescription 及 OriginalFilename，成功後才複製交付。保留其他 PE 資源與 overlay；預設拒絕含 embedded certificate 的輸入，任何未來簽章須排在這個步驟後。資源更新失敗走 finally 清理並非零退出，不發佈或輸出成功。
+
+合成 PE 測兩語資源、數字與字串版本、中文、RCDATA／overlay 及失敗不覆寫；實際 installer smoke 以 Windows FileVersionInfo 核對最外層與內層版本，再只解壓並比對內層 SHA256、原提示腳本與 app client／無 token 清單。僅修外層時用 --input-existing-squirrel 重用同版本內層；不重新建置或改動已驗證的程式本體。
+
 ## Risks / Trade-offs
 
 - [MOPS/TWSE/TPEX 格式或防爬政策改變] → provider 分離、fixture 契約測試、來源健康狀態、有限重試及每日對帳。

@@ -13,6 +13,17 @@
 - **WHEN** 使用者完成安裝精靈
 - **THEN** 使用者可從桌面或開始功能表啟動應用程式且不需要另行安裝 Node.js
 
+### Requirement: 安裝檔顯示產品版本資訊
+系統 SHALL 讓最外層交付 EXE 的 FileVersion、ProductVersion 字串及內部數字版號與 package.json 產品版本一致（數字版號補零至四段），並顯示中文 ProductName、安裝程式 FileDescription 及正確 OriginalFilename。版本資源更新 SHALL 在最後封裝後、任何未來數位簽署前完成；多語資源不得殘留 Windows 解壓縮器資訊。更新 MUST 保留內層安裝器、提示腳本及封裝負載，且失敗時不得宣稱交付成功。
+
+#### Scenario: 查看安裝檔詳細資料
+- **WHEN** 使用者在 Windows 檔案內容查看最外層安裝檔
+- **THEN** FileVersion 與 ProductVersion 為產品版本，數字欄位一致，產品名稱與描述為小幫手，且不顯示 WEXTRACT 的 Windows 元件版本
+
+#### Scenario: 更新版本資源後解壓安裝檔
+- **WHEN** 封裝流程完成最外層版本資源更新
+- **THEN** 安裝檔仍能只解壓而不安裝，內層安裝器與升級前提示腳本逐位元組／文字核對不變，並保留授權 app client 與無使用者 token 的既有檢查
+
 ### Requirement: 安裝流程接續法說會每日工作
 系統 SHALL 在首次安裝／首次啟動設定期間先辨識目前 Windows 使用者的既有 v1 法說會工作，包括 `stock-info-collector-daily-work` 與舊版 `stock-info-collector` 名稱，並讓使用者看見工作來源與就緒狀態。只有確定沒有可用的 v1 工作時，才 SHALL 建立使用 v2 隨包執行入口與加密授權的每日 19:00 Windows 工作排程；不得要求一般使用者安裝 Node.js、手動建立 OAuth client 或保存明文 token。
 
